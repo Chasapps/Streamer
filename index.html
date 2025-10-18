@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Public Drive Streamer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>Public Drive Streamer</h1>
+    <p class="tagline">Paste a Google Drive <em>public/shared</em> link and press Play.</p>
+  </header>
+
+  <section class="card">
+    <h2>1) Make file public</h2>
+    <ol>
+      <li>In Google Drive, right‑click the video → <strong>Share</strong>.</li>
+      <li>Change access to <strong>Anyone with the link</strong>.</li>
+      <li>Copy the link.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>2) Paste link & Play</h2>
+    <input id="driveLink" placeholder="Paste Google Drive shared link here…" />
+    <div class="row">
+      <button id="btnPlay">Play</button>
+      <button id="btnOpen">Open in new tab</button>
+    </div>
+    <p class="hint">Tip: On iPhone/iPad/Mac Safari, tap the AirPlay icon on the video to stream to TV.</p>
+  </section>
+
+  <section class="card">
+    <video id="player" controls playsinline x-webkit-airplay="allow" airplay="allow"></video>
+    <p id="info"></p>
+  </section>
+
+  <footer>
+    <p>No keys, no login. Works only for files shared to "Anyone with the link".</p>
+  </footer>
+
+<script>
+function extractFileId(url) {
+  try {
+    const u = new URL(url);
+    // Patterns: /file/d/FILEID/view  or ?id=FILEID
+    const m = u.pathname.match(/\/file\/d\/([^/]+)/);
+    if (m && m[1]) return m[1];
+    const id = u.searchParams.get("id");
+    if (id) return id;
+  } catch (e) {}
+  return null;
+}
+
+function directDownloadUrl(fileId) {
+  // This URL generally streams for supported formats (MP4 etc.); Drive serves it with range support.
+  return `https://drive.google.com/uc?export=download&id=${fileId}`;
+}
+
+const linkInput = document.getElementById('driveLink');
+const player = document.getElementById('player');
+const info = document.getElementById('info');
+document.getElementById('btnPlay').addEventListener('click', () => {
+  const raw = linkInput.value.trim();
+  const id = extractFileId(raw);
+  if (!id) {
+    info.textContent = "Couldn't find a Google Drive file ID in that link.";
+    return;
+  }
+  const url = directDownloadUrl(id);
+  player.src = url;
+  player.play().catch(()=>{});
+  info.textContent = "Playing via direct link.";
+});
+document.getElementById('btnOpen').addEventListener('click', () => {
+  const raw = linkInput.value.trim();
+  const id = extractFileId(raw);
+  if (!id) return;
+  const url = directDownloadUrl(id);
+  window.open(url, '_blank', 'noopener');
+});
+</script>
+</body>
+</html>
